@@ -5,7 +5,7 @@
 
   var active = null;
   var LIMIT = 160;
-  var VERSION = 1;
+  var VERSION = 2;
 
   function status(message) {
     var node = document.getElementById('music-diagnostics-status');
@@ -30,7 +30,7 @@
     }
   });
 
-  window.__createBlogMusicDiagnostics = function (audio, getState) {
+  window.__createBlogMusicDiagnostics = function (audio, getState, getPlaybackStatus) {
     var started = Date.now();
     var events = [];
     var sequence = 0;
@@ -49,6 +49,19 @@
     function number(value) {
       return typeof value === 'number' && isFinite(value) ? Math.round(value * 1000) / 1000 : null;
     }
+    function streamStatus() {
+      var value = null;
+      try { value = getPlaybackStatus && getPlaybackStatus(); } catch (error) {}
+      if (!value) return null;
+      // Copy only diagnostic counters; never capture resolved or signed audio URLs.
+      return {
+        supported: !!value.supported, active: !!value.active,
+        count: number(value.count), currentIndex: number(value.currentIndex),
+        queued: number(value.queued), downloading: number(value.downloading),
+        quotaBlocked: !!value.quotaBlocked,
+        bufferedAheadSeconds: number(value.bufferedAheadSeconds)
+      };
+    }
     function current() {
       var logical = null;
       try { logical = getState && getState(); } catch (error) {}
@@ -61,6 +74,8 @@
       } catch (error) {}
       return {
         hidden: document.visibilityState === 'hidden',
+        online: navigator.onLine,
+        stream: streamStatus(),
         native: {
           time: number(nativeValue('currentTime')),
           duration: number(nativeValue('duration')),
@@ -134,6 +149,8 @@
     document.addEventListener('visibilitychange', function () { record('visibilitychange'); });
     document.addEventListener('freeze', function () { record('freeze'); });
     document.addEventListener('resume', function () { record('resume'); });
+    window.addEventListener('online', function () { record('online'); });
+    window.addEventListener('offline', function () { record('offline'); });
     window.addEventListener('pagehide', function (event) { record('pagehide', { persisted: event.persisted }); });
     window.addEventListener('pageshow', function (event) { record('pageshow', { persisted: event.persisted }); });
 

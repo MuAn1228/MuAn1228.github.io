@@ -56,6 +56,7 @@ async function createBrowser(options = {}) {
   const plays = [];
   const sourceChanges = [];
   const stateEvents = [];
+  const diagnosticEvents = [];
   let readyEvents = 0;
   let hidden = false;
   let autoPlaying = true;
@@ -190,6 +191,11 @@ async function createBrowser(options = {}) {
   document.addEventListener('blog-music-ready', () => readyEvents++);
   document.addEventListener('blog-music-statechange', e => stateEvents.push(e.detail));
   if (options.saved) window.sessionStorage.setItem('blog-music-state', JSON.stringify(options.saved));
+  if (options.diagnostics) {
+    window.__createBlogMusicDiagnostics = () => ({
+      record(event, details) { diagnosticEvents.push({ event, details }); }
+    });
+  }
   // 假连续流模块：只记录引擎的接线调用，媒体元素仍由上面的仿真实现驱动。
   const stream = { calls: [], hooks: null, active: false, pending: false };
   if (options.continuous) {
@@ -237,7 +243,7 @@ async function createBrowser(options = {}) {
   }
   const engine = window.__blogMusic;
   const browser = {
-    window, document, engine, actions, requests, plays, sourceChanges, stateEvents, pageErrors, stream,
+    window, document, engine, actions, requests, plays, sourceChanges, stateEvents, pageErrors, stream, diagnosticEvents,
     readyCount: () => readyEvents,
     releasePlaylist() { if (releasePlaylist) releasePlaylist(); },
     setAutoPlaying(value) { autoPlaying = value; },
@@ -258,6 +264,7 @@ async function createBrowser(options = {}) {
       event.key = name;
       event.keyCode = code;
       document.dispatchEvent(event);
+      return event;
     },
     async clickTrack(index) {
       document.querySelector('.mf-row[data-i="' + index + '"]').click();
@@ -1016,6 +1023,128 @@ async function test(name, options, run) {
     assertTrack(b, 'mini', 1);
     b.document.dispatchEvent(new b.window.KeyboardEvent('keydown', { code: 'MediaTrackPrevious', cancelable: true }));
     assertTrack(b, 'mini', 0);
+  });
+
+  await test('hidden hardware toggle plays pauses and resumes without Media Session', { mediaSession: false }, async b => {
+    b.hide();
+    const before = b.plays.length;
+    const first = b.mediaKey('MediaPlayPause', 0);
+    assert.equal(first.defaultPrevented, true);
+    assert.equal(b.engine.getState().playing, true);
+    b.mediaKey('MediaPlayPause', 0);
+    assert.equal(b.engine.getState().playing, false);
+    b.mediaKey('MediaPlayPause', 0);
+    assert.equal(b.engine.getState().playing, true);
+    assert.equal(b.plays.length, before + 2, 'two deliberate toggles from one source are not deduplicated');
+    assertTrack(b, 'mini', 0);
+  });
+
+  await test('explicit hardware play pause stop and legacy codes respect the current track', { mediaSession: false }, async b => {
+    await b.clickTrack(2);
+    b.hide();
+    b.engine.seekTo(37);
+    b.mediaKey('MediaPause', 0);
+    assert.equal(b.engine.getState().playing, false);
+    b.mediaKey('MediaPlay', 0);
+    assert.equal(b.engine.getState().playing, true);
+    b.mediaKey('MediaStop', 0);
+    assert.equal(b.engine.getState().playing, false);
+    b.mediaKey('', 179);
+    assert.equal(b.engine.getState().playing, true);
+    b.mediaKey('', 178);
+    assert.equal(b.engine.getState().playing, false);
+    b.document.dispatchEvent(new b.window.KeyboardEvent('keydown', { code: 'MediaPlay', cancelable: true }));
+    assert.equal(b.engine.getState().playing, true);
+    const before = b.plays.length;
+    for (const key of ['MediaPlayPause', 'MediaPause', 'MediaStop']) {
+      const held = new b.window.KeyboardEvent('keydown', { key, repeat: true, cancelable: true });
+      b.document.dispatchEvent(held);
+      assert.equal(held.defaultPrevented, true);
+    }
+    assert.equal(b.engine.getState().playing, true, 'held-key repeats do not change playback intent');
+    assert.equal(b.plays.length, before);
+    assert.equal(b.engine.getState().time, 37);
+    assertTrack(b, 'big', 2);
+  });
+
+  await test('Media Session first then hardware toggle cannot reverse the same play or pause', { diagnostics: true }, async b => {
+    await b.clickTrack(0);
+    b.hide();
+    const before = b.plays.length;
+    b.actions.pause();
+    b.mediaKey('MediaPlayPause', 179);
+    assert.equal(b.engine.getState().playing, false);
+    assert.equal(b.plays.length, before, 'duplicate toggle must not restart a paused track');
+    b.actions.play();
+    b.mediaKey('MediaPlayPause', 179);
+    assert.equal(b.engine.getState().playing, true);
+    assert.equal(b.plays.length, before + 1);
+    const commands = b.diagnosticEvents.filter(entry => entry.event === 'media-playback-key');
+    assert.equal(commands.length, 4);
+    assert.deepEqual(commands.map(entry => entry.details.duplicate), [false, true, false, true]);
+  });
+
+  await test('hardware toggle first then Media Session executes each intentional toggle once', {}, async b => {
+    await b.clickTrack(0);
+    b.hide();
+    const before = b.plays.length;
+    b.mediaKey('MediaPlayPause', 179);
+    b.actions.pause();
+    assert.equal(b.engine.getState().playing, false);
+    b.mediaKey('MediaPlayPause', 179);
+    b.actions.play();
+    assert.equal(b.engine.getState().playing, true);
+    assert.equal(b.plays.length, before + 1);
+  });
+
+  await test('hardware toggle cancels a pending hidden play and readiness cannot restart it', {
+    hiddenPlayNeedsReady: true, mediaSession: false
+  }, async b => {
+    await b.clickTrack(0);
+    b.hide();
+    b.holdReady();
+    await b.finish();
+    assert.equal(b.engine.audio().paused, true);
+    assert.equal(b.engine.audio().autoplay, true);
+    const before = b.plays.length;
+    b.mediaKey('MediaPlay', 0);
+    assert.equal(b.plays.length, before, 'explicit play reuses the pending playback intent');
+    b.mediaKey('MediaPlayPause', 179);
+    assert.equal(b.engine.audio().autoplay, false, 'toggle cancels pending intent instead of issuing play again');
+    b.releaseReady();
+    b.mediaEvent('canplaythrough');
+    await delay(20);
+    assert.equal(b.plays.length, before);
+    assert.equal(b.engine.getState().playing, false);
+    assertTrack(b, 'big', 1);
+  });
+
+  await test('system stop cancels pending playback and its duplicate hardware stop stays paused', {
+    hiddenPlayNeedsReady: true
+  }, async b => {
+    await b.clickTrack(0);
+    b.hide();
+    b.holdReady();
+    await b.finish();
+    const before = b.plays.length;
+    b.actions.stop();
+    b.mediaKey('MediaStop', 178);
+    b.releaseReady();
+    b.mediaEvent('canplaythrough');
+    await delay(20);
+    assert.equal(b.engine.audio().autoplay, false);
+    assert.equal(b.engine.getState().playing, false);
+    assert.equal(b.plays.length, before);
+  });
+
+  await test('explicit opposite commands from different sources remain intentional', {}, async b => {
+    await b.clickTrack(0);
+    b.hide();
+    b.actions.pause();
+    b.mediaKey('MediaPlay', 0);
+    assert.equal(b.engine.getState().playing, true);
+    b.actions.pause();
+    assert.equal(b.engine.getState().playing, false);
   });
 
   await test('metadata rejection cannot prevent active media state or headphone controls', { metadataFails: true }, async b => {

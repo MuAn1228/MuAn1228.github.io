@@ -35,13 +35,29 @@ Object.defineProperties(audio, {
 });
 const logical = { owner: 'big', index: 7, name: 'Current song', artist: 'Artist',
   time: 3.5, playing: true, src: 'https://audio.test/song.mp3?private=signature' };
-const diagnostics = window.__createBlogMusicDiagnostics(audio, () => logical);
+let streamStatus = { supported: true, active: true, count: 391, currentIndex: 7,
+  queued: 2, downloading: 2, quotaBlocked: false, bufferedAheadSeconds: 356.51234,
+  resolvedUrl: 'https://audio.test/song.mp3?private=signature' };
+let statusFails = false;
+const diagnostics = window.__createBlogMusicDiagnostics(audio, () => logical, () => {
+  if (statusFails) throw new Error('unavailable status');
+  return streamStatus;
+});
 let report = diagnostics.snapshot();
 assert.equal(report.current.native.time, 143.5, 'must read original media descriptor, bypassing virtual song time');
 assert.equal(report.current.native.duration, null, 'Infinity must have an explicit JSON-safe representation');
 assert.deepEqual(JSON.parse(JSON.stringify(report.current.native.buffered)), [[100, 500]]);
 assert.equal(report.current.track.time, 3.5);
 assert.equal(report.current.native.sourceType, 'continuous');
+assert.deepEqual(JSON.parse(JSON.stringify(report.current.stream)), { supported: true, active: true, count: 391, currentIndex: 7,
+  queued: 2, downloading: 2, quotaBlocked: false, bufferedAheadSeconds: 356.512 });
+streamStatus.quotaBlocked = true;
+streamStatus.bufferedAheadSeconds = 0;
+assert.equal(report.current.stream.quotaBlocked, false, 'past snapshots retain their original buffer state');
+assert.equal(diagnostics.snapshot().current.stream.quotaBlocked, true);
+statusFails = true;
+assert.equal(diagnostics.snapshot().current.stream, null, 'status failures do not prevent exporting native evidence');
+statusFails = false;
 assert.equal(report.page, '/fun/music/');
 assert.ok(!JSON.stringify(report).includes('private'), 'reports exclude URL signatures and page query parameters');
 
@@ -56,6 +72,10 @@ assert.equal(report.events.at(-1).details.target, 8, 'record immutable evidence'
 assert.equal(report.events.at(-2).event, 'waiting');
 assert.equal(report.events.at(-2).hidden, true);
 assert.equal(report.events.at(-3).event, 'visibilitychange');
+window.dispatchEvent(new window.Event('offline'));
+assert.equal(diagnostics.snapshot().events.at(-1).event, 'offline');
+window.dispatchEvent(new window.Event('online'));
+assert.equal(diagnostics.snapshot().events.at(-1).event, 'online');
 report.events[0].event = 'tampered';
 assert.equal(diagnostics.snapshot().events[0].event, 'diagnostics-ready', 'snapshot mutations cannot change the ring');
 
@@ -85,7 +105,7 @@ window.eval(script);
 document.querySelector('button span').click();
 assert.equal(downloads, 1);
 assert.equal(exported.events.at(-1).event, 'report-export');
-assert.equal(exported.version, 1);
+assert.equal(exported.version, 2);
 assert.match(document.getElementById('music-diagnostics-status').textContent, /已下载/);
 assert.equal(document.querySelectorAll('a[download]').length, 0);
 release();

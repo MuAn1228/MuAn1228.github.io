@@ -57,7 +57,8 @@
         start: function () { return false; },
         jump: function () { return false; },
         stop: function () {},
-        prefetchBurst: function () { return 0; }
+        prefetchBurst: function () { return 0; },
+        getStatus: getStatus
       };
     }
 
@@ -67,6 +68,35 @@
     function nativeBufferedEnd() {
       var ranges = dBuffered.get.call(audio);
       return ranges.length ? ranges.end(ranges.length - 1) : 0;
+    }
+    function nativeRangeAt(time) {
+      var ranges = dBuffered.get.call(audio);
+      for (var i = 0; i < ranges.length; i++) {
+        // MP3 的第一帧可能稍晚于逻辑起点；范围末尾不包含下一首已被驱逐的音频。
+        if (time >= ranges.start(i) - 0.05 && time < ranges.end(i)) {
+          return { start: ranges.start(i), end: ranges.end(i) };
+        }
+      }
+      return null;
+    }
+    function getStatus() {
+      var s = active && session;
+      var segment = s ? segmentAt(nativeTime()) : null;
+      var range = s ? nativeRangeAt(nativeTime()) : null;
+      var queued = 0;
+      if (s) s.segments.forEach(function (item) {
+        if (!item.dropped && typeof item.end !== 'number') queued++;
+      });
+      return {
+        supported: supported,
+        active: !!s,
+        count: s ? s.count : 0,
+        currentIndex: segment ? segment.qi : -1,
+        queued: queued,
+        downloading: s ? s.downloads : 0,
+        quotaBlocked: !!(s && s.quotaOp),
+        bufferedAheadSeconds: range ? Math.max(0, range.end - nativeTime()) : 0
+      };
     }
     function alive(s) { return active && session === s; }
     function report() { if (hooks.onState) hooks.onState(); }
@@ -124,12 +154,16 @@
       var segment = segmentAt(nativeTime());
       if (!segment) { setNativeTime(Math.max(0, value || 0)); return; }
       var offset = Math.max(0, Math.min(value || 0, segmentLimit(segment)));
-      // 配额回收可能删掉本曲的前半段。重新排队同一曲，不能 seek 到已删除的洞里。
-      if (session && segment.start + offset < session.trimmedTo) {
+      var target = segment.start + offset;
+      // 保留拖到曲尾的原有行为；末帧仍在时，允许 seek 到尚未接上下一曲的范围末端。
+      var bufferedEnd = isFinite(segmentLimit(segment)) && offset === segmentLimit(segment) &&
+        nativeRangeAt(Math.max(segment.start, target - 0.05));
+      // 主动回收或浏览器自动驱逐都可能删掉本曲片段，缺失时重新排队同一曲。
+      if (session && !nativeRangeAt(target) && !bufferedEnd) {
         jump(segment.qi, offset, !audio.paused);
         return;
       }
-      setNativeTime(segment.start + offset);
+      setNativeTime(target);
     }
     function installVirtual() {
       if (virtualInstalled) return true;
@@ -705,8 +739,12 @@
       var distance = Infinity;
       for (var i = 0; i < s.segments.length; i++) {
         var candidate = s.segments[i];
-        if (candidate.qi !== index || candidate.state === 'failed' ||
-            (candidate.start != null && candidate.start < s.trimmedTo)) continue;
+        if (candidate.qi !== index || candidate.state === 'failed') continue;
+        if (typeof candidate.end === 'number') {
+          var targetTime = candidate.start + Math.min(wanted, Math.max(0, candidate.duration - 0.05));
+          // 浏览器可能自行驱逐旧缓冲，未必经过我们的 remove/trimmedTo。
+          if (!nativeRangeAt(targetTime)) continue;
+        }
         if (Math.abs(i - current) < distance) { segment = candidate; distance = Math.abs(i - current); }
       }
       if (!segment) {
@@ -753,7 +791,8 @@
       jump: jump,
       stop: stop,
       // 页面即将转入后台时调用：立刻把后续若干首并行取到缓冲，锁屏后不依赖网络继续播
-      prefetchBurst: function () { return session ? fillBurst(session) : 0; }
+      prefetchBurst: function () { return session ? fillBurst(session) : 0; },
+      getStatus: getStatus
     };
   };
 })();

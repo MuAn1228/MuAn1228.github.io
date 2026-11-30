@@ -166,6 +166,14 @@
 - 当前缓存版本：`page-assets.js?v=8` → guard v1 → continuous v4 → diagnostics v1 → playlist v8；音乐页 `music-playlist-grid.js?v=3`。本地音源白名单现为 157 首，音乐页大歌单 391 首。
 - 回归：`node test/music-background.js [--built]`、`node test/music-continuous.js [--built]`、`node test/music-ui-response.js [--built]`、`node test/music-engine-browser.js [--built]`。Chromium 真实解码测试的 hidden 为模拟，原厂浏览器锁屏/蓝牙效果仍须真机验证。
 
+## 耳机控制与后台排查（2026-11-30）
+- 用户最新实测：一加 Ace 3 Pro 自带浏览器，耳机切歌无效、后台通常播放三首后停，返回页面也不恢复。线上代码与本地修改前版本一致；前12曲首块抽查可播放，CDN偶发连接超时。**尚未确定真机停播原因，不得宣称无限后台播放已解决。**
+- 媒体键补齐 `MediaPlayPause/MediaPlay/MediaPause/MediaStop` 与旧键码179/178，Media Session与keydown跨来源去重，pending播放可暂停取消；上一首/下一首保持原有处理。
+- 浏览器可能自行驱逐MSE历史缓冲，不经过脚本的`trimmedTo`。切歌和单曲内seek必须检查原生`buffered`范围，已驱逐目标在同一MediaSource重新下载追加，不可seek进空洞。
+- 连续流六首是滚动预取窗口，不是总播放上限；两首歌单跨30次边界回归验证循环补齐、历史回收及单一src/play。后台下载与执行仍受系统限制。
+- 诊断报告v2增加连续流状态（缓冲余量、下载数、待追加数、配额阻塞）及在线/离线事件；只保留当前标签页内存，不上传、不记录签名URL。真机中断后**不要刷新页面**，先导出正式播放器报告，查看媒体键是否到达及停播时缓冲/失败记录。
+- 缓存版本：`page-assets.js?v=13` → guard v1 → continuous v5 → diagnostics v2 → playlist v9；音乐页grid仍v3。验证命令沿用上一节，真实Chromium测试不能替代一加锁屏/蓝牙实测。
+
 ## 自制游戏《第九层事故 BULLET DEPTHS》（小游戏页 iframe 接入，2026-09-06）
 - **游戏本体在独立仓库** `MuAn1228/bullet-depths`（源码在本机 `D:\game\tingjindilao`，SSH remote 已配好）。GitHub Pages 已开启（**master 分支根目录**），线上地址 `https://muan1228.github.io/bullet-depths/`。
 - 游戏技术栈：纯原生 JS（27 个文件）+ 本地 vendored `lib/three.min.js`，零外部依赖、全相对路径、无构建步骤。**更新游戏 = 在 `D:\game\tingjindilao` 里 `git push`，Pages 约 1 分钟自动更新，博客侧无需任何改动**。

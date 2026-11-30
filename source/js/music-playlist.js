@@ -439,6 +439,33 @@
     step(direction);
   }
 
+  var lastMediaPlaybackAt = 0;
+  var lastMediaPlaybackAction = '';
+  var lastMediaPlaybackSource = '';
+  function mediaPlayback(action, source) {
+    if (!ap) return;
+    var now = Date.now();
+    // play() 可能仍在等待数据。此时切换键应取消播放意图，而不是再发一次 play()。
+    var pendingPlayback = !!(playbackGuard && playbackGuard.isPending());
+    var wantsPlayback = !ap.audio.paused || pendingPlayback;
+    var resolved = action === 'toggle' ? (wantsPlayback ? 'pause' : 'play')
+      : action === 'stop' ? 'pause' : action;
+    // 系统先执行 pause，再派发同一按键的 toggle 时，不能把它反转成 play。
+    // 显式的相反指令和同来源连续按键仍然生效。
+    var duplicate = source !== lastMediaPlaybackSource && now - lastMediaPlaybackAt < 150 &&
+      (action === 'toggle' || resolved === lastMediaPlaybackAction);
+    if (diagnostics) diagnostics.record('media-playback-key', {
+      action: action, resolved: resolved, source: source,
+      duplicate: duplicate, pending: pendingPlayback
+    });
+    if (duplicate) return;
+    lastMediaPlaybackAt = now;
+    lastMediaPlaybackAction = resolved;
+    lastMediaPlaybackSource = source;
+    if (resolved === 'pause') pause();
+    else if (!wantsPlayback) play();
+  }
+
   function bindMediaActions() {
     if (!mediaActions || !('mediaSession' in navigator)) return;
     Object.keys(mediaActions).forEach(function (action) {
@@ -595,8 +622,9 @@
     }, true);
     if ('mediaSession' in navigator) {
       mediaActions = {
-        play: function () { if (diagnostics) diagnostics.record('media-play'); play(); },
-        pause: function () { if (diagnostics) diagnostics.record('media-pause'); pause(); },
+        play: function () { mediaPlayback('play', 'media-session'); },
+        pause: function () { mediaPlayback('pause', 'media-session'); },
+        stop: function () { mediaPlayback('stop', 'media-session'); },
         previoustrack: function () { mediaKeyStep(-1, 'media-session'); },
         nexttrack: function () { mediaKeyStep(1, 'media-session'); },
         seekto: function (details) { ap.seek(details.seekTime); updateMediaSession(); },
@@ -630,7 +658,12 @@
         audio: list
       });
       window.__blogMusic.ap = ap;
-      if (window.__createBlogMusicDiagnostics) diagnostics = window.__createBlogMusicDiagnostics(ap.audio, getState);
+      if (window.__createBlogMusicDiagnostics) {
+        diagnostics = window.__createBlogMusicDiagnostics(ap.audio, getState, function () {
+          return continuous && continuous.getStatus ? continuous.getStatus()
+            : { supported: !!continuous, active: !!(continuous && continuous.isActive()) };
+        });
+      }
       if (window.__createBlogAudioGuard) {
         playbackGuard = window.__createBlogAudioGuard(ap.audio, function (name, detail) {
           if (diagnostics) diagnostics.record('guard-' + name, detail);
@@ -649,17 +682,23 @@
           })
         : null;
       if (continuous && !continuous.supported) continuous = null;
-      // 蓝牙耳机媒体键兜底：部分浏览器把耳机按键作为 keydown 派发给页面
-      //（MediaTrackNext / MediaTrackPrevious，老内核用 keyCode 176/177）。
+      // 部分浏览器把耳机媒体键作为 keydown 派发给页面；播放控制也走同一去重入口。
       document.addEventListener('keydown', function (event) {
         var key = event.key || event.code || '';
         var code = event.keyCode || event.which || 0;
         var direction;
+        var action;
         if (key === 'MediaTrackNext' || key === 'MediaNextTrack' || event.code === 'MediaTrackNext' || code === 176) direction = 1;
         else if (key === 'MediaTrackPrevious' || key === 'MediaPreviousTrack' || event.code === 'MediaTrackPrevious' || code === 177) direction = -1;
+        else if (key === 'MediaPlayPause' || event.code === 'MediaPlayPause' || code === 179) action = 'toggle';
+        else if (key === 'MediaPlay' || event.code === 'MediaPlay') action = 'play';
+        else if (key === 'MediaPause' || event.code === 'MediaPause') action = 'pause';
+        else if (key === 'MediaStop' || event.code === 'MediaStop' || code === 178) action = 'stop';
         else return;
         event.preventDefault();
-        if (!event.repeat) mediaKeyStep(direction, 'keydown');
+        if (event.repeat) return;
+        if (direction) mediaKeyStep(direction, 'keydown');
+        else mediaPlayback(action, 'keydown');
       });
       // 转入后台时补齐有限预取队列；不取消正在下载的歌。
       // 已完成的缓冲可继续播放，尚未完成的下载仍受浏览器后台网络策略影响。

@@ -142,6 +142,43 @@ test('out of order complete downloads still append in playlist order', async h =
   assert.equal(h.calls.requests.filter(r => !r.aborted).length, 5);
 });
 
+test('small playlist keeps looping beyond the six-song window and reclaims old audio', async h => {
+  const completed = new Set();
+  async function finishWindow() {
+    // Each response completion can schedule the next bounded download. Finish
+    // only the current rolling window; the next boundary must replenish it.
+    for (let pass = 0; pass < 12; pass++) {
+      const pending = h.calls.requests.filter(request => !request.aborted && !completed.has(request));
+      if (!pending.length) return;
+      for (const request of pending) {
+        completed.add(request);
+        request.complete();
+      }
+      await flush();
+    }
+    assert.fail('prefetch must stop after filling its bounded window');
+  }
+
+  h.start(0, { count: 2 }); await flush(); await finishWindow();
+  assert.equal(h.calls.appends.length, 7, 'current song plus six future songs');
+  for (let boundary = 1; boundary <= 30; boundary++) {
+    h.tick(boundary * 100 + 1); await flush(); await finishWindow();
+    assert.equal(h.calls.advances.at(-1), boundary % 2, 'playlist wraps at boundary ' + boundary);
+    assert.equal(h.audio.currentTime, 1, 'progress stays track-relative after wrapping');
+    assert.equal(h.audio.duration, 100);
+    assert.equal(h.calls.appends.length, boundary + 7, 'rolling window is replenished at each boundary');
+    assert.equal(h.calls.src.length, 1, 'natural loops retain the same MediaSource');
+    assert.equal(h.calls.play, 1, 'natural loops do not request native playback again');
+    assert.equal(h.audio.paused, false);
+  }
+  assert.deepEqual(h.calls.advances, Array.from({ length: 30 }, (_, index) => (index + 1) % 2));
+  assert.equal(h.calls.unavailable.length, 0);
+  assert.equal(h.calls.fatal.length, 0);
+  assert.ok(h.calls.removes.length > 0, 'long playback removes decoded history');
+  assert.ok(h.data.ranges[0][0] >= 2400, 'only ten minutes of prior audio remain');
+  assert.ok(h.data.ranges.at(-1)[1] >= 3700, 'six complete future tracks remain buffered');
+});
+
 test('pending next keeps its download and the current playback position', async h => {
   h.start(); await flush(); h.request(0).complete(); await flush(); h.tick(20);
   const next = h.request(1);
@@ -283,6 +320,90 @@ test('seeking reclaimed start of current track queues same audio rather than see
   assert.equal(h.data.time, 110);
   assert.equal(h.calls.requests.filter(r => r.index === 1).length, 2);
   assert.equal(h.calls.src.length, 1);
+}, { capacity: 220 });
+
+test('previous to automatically evicted audio downloads it into the same source', async h => {
+  h.start(); await flush(); h.request(0).complete(); await flush();
+  h.request(1).complete(); await flush(); h.request(2).complete(); await flush();
+  h.tick(250);
+  // The browser may evict SourceBuffer history without calling our remove().
+  // The end of the first range must not count as audio belonging to song 1.
+  h.data.ranges = [[0, 100], [200, 300]];
+  h.stream.jump(1, 0, true); await flush();
+  assert.equal(h.data.time, 250, 'missing target must not seek into the evicted gap');
+  const requests = h.calls.requests.filter(request => request.index === 1);
+  assert.equal(requests.length, 2, 'the missing previous song is requested again');
+  requests.at(-1).complete(); await flush();
+  assert.equal(h.data.time, 300);
+  assert.equal(h.audio.currentTime, 0);
+  assert.equal(h.audio.duration, 100);
+  assert.equal(h.calls.src.length, 1); assert.equal(h.calls.play, 1);
+});
+
+test('seeking an automatically evicted part of the current song restores the requested offset', async h => {
+  h.start(); await flush(); h.request(0).complete(); await flush();
+  h.request(1).complete(); await flush(); h.request(2).complete(); await flush();
+  h.tick(250);
+  h.data.ranges = [[240, 300]];
+  h.audio.currentTime = 10; await flush();
+  assert.equal(h.data.time, 250, 'missing offset waits while the current audio keeps playing');
+  const requests = h.calls.requests.filter(request => request.index === 2);
+  assert.equal(requests.length, 2);
+  requests.at(-1).complete(); await flush();
+  assert.equal(h.data.time, 310);
+  assert.equal(h.audio.currentTime, 10);
+  assert.equal(h.calls.src.length, 1); assert.equal(h.calls.play, 1);
+});
+
+test('seeking exactly to a buffered song end keeps its existing boundary behavior', async h => {
+  h.start(); await flush(); h.request(0).complete(); await flush();
+  h.tick(20);
+  const requests = h.calls.requests.length;
+  h.audio.currentTime = h.audio.duration; await flush();
+  assert.equal(h.data.time, 100, 'the requested endpoint is preserved');
+  assert.equal(h.calls.requests.length, requests, 'a buffered endpoint does not re-download the song');
+  assert.equal(h.calls.src.length, 1); assert.equal(h.calls.play, 1);
+});
+
+test('looped song selection reuses the nearest surviving buffered occurrence', async h => {
+  h.start(0, { count: 2 }); await flush();
+  const completed = new Set();
+  for (let pass = 0; pass < 7; pass++) {
+    h.calls.requests.filter(request => !completed.has(request)).forEach(request => {
+      completed.add(request); request.complete();
+    });
+    await flush();
+  }
+  h.tick(450); await flush();
+  h.data.ranges = [[400, 700]];
+  const requests = h.calls.requests.length;
+  h.stream.jump(1, 0, true); await flush();
+  assert.equal(h.data.time, 500, 'the surviving following occurrence is used');
+  assert.equal(h.calls.requests.length, requests, 'surviving target does not need a new download');
+  assert.equal(h.calls.src.length, 1); assert.equal(h.calls.play, 1);
+});
+
+test('status snapshots show pending downloads, quota blocking and actual contiguous native buffering', async h => {
+  const idle = h.stream.getStatus();
+  assert.equal(idle.supported, true); assert.equal(idle.active, false);
+  assert.equal(idle.currentIndex, -1); assert.equal(idle.bufferedAheadSeconds, 0);
+  h.start(); await flush();
+  const loading = h.stream.getStatus();
+  assert.equal(loading.active, true); assert.equal(loading.count, 12);
+  assert.equal(loading.currentIndex, 0); assert.equal(loading.queued, 7);
+  assert.equal(loading.downloading, 1); assert.equal(loading.quotaBlocked, false);
+  h.request(0).complete(); await flush();
+  h.request(1).complete(); await flush(); h.request(2).complete(); await flush();
+  h.tick(20); await flush();
+  const full = h.stream.getStatus();
+  assert.equal(full.quotaBlocked, true); assert.equal(full.bufferedAheadSeconds, 180);
+  h.data.ranges = [[0, 50], [100, 200]];
+  assert.equal(h.stream.getStatus().bufferedAheadSeconds, 30, 'buffer gaps do not inflate playback runway');
+  idle.count = 999;
+  assert.equal(h.stream.getStatus().count, 12, 'snapshots cannot mutate the active session');
+  h.stream.stop();
+  assert.equal(h.stream.getStatus().active, false);
+  assert.equal(h.stream.getStatus().downloading, 0);
 }, { capacity: 220 });
 
 test('stale source events and completed downloads cannot mutate replacement session', async h => {

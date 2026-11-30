@@ -55,9 +55,9 @@
     }
     loadScript('/lib/APlayer.min.js', function () {
       loadScript('/js/music-playback-guard.js?v=1', function () {
-        loadScript('/js/music-continuous.js?v=4', function () {
-          loadScript('/js/music-diagnostics.js?v=1', function () {
-            loadScript('/js/music-playlist.js?v=8', null, failed);
+        loadScript('/js/music-continuous.js?v=5', function () {
+          loadScript('/js/music-diagnostics.js?v=2', function () {
+            loadScript('/js/music-playlist.js?v=9', null, failed);
           }, failed);
         }, failed);
       }, failed);
