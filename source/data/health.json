@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "configVersion": 14,
-  "generatedAt": "2026-12-03T07:54:09Z",
+  "generatedAt": "2026-12-04T08:03:58Z",
   "ttlHours": 12,
   "environment": {
     "kind": "github_actions",
@@ -10,15 +10,15 @@
     "bits": "64",
     "dnsSource": "system_resolver + cloudflare_doh",
     "ci": {
-      "GITHUB_RUN_ID": "47061754693",
+      "GITHUB_RUN_ID": "47294263979",
       "GITHUB_RUN_ATTEMPT": "1",
-      "GITHUB_SHA": "a49f6b77a380adbe6829d7ebecd3813746b30a41",
+      "GITHUB_SHA": "6c62bc76cdec3b65105b3223ecc13b65a5cec518",
       "GITHUB_REF": "refs/heads/main",
       "GITHUB_WORKFLOW": "Watchdog Health Check",
       "RUNNER_OS": "Linux",
       "RUNNER_ARCH": "X64"
     },
-    "egressIp": "128.85.190.196"
+    "egressIp": "3.42.157.143"
   },
   "note": "health.json 是 watchdog 在某次检查时的观察结果（Watchdog observation）；HEALTHY 仅表示该站点当时满足本站预定义的允许策略，不代表第三方网站绝对安全；用户实际访问（User navigation）由离站确认页自行判断。configVersion/siteConfigHash/approvedHost 用于与当前 sites.json 配置绑定，任何不一致客户端一律 DENY。",
   "sites": {
@@ -28,8 +28,8 @@
       "automatedContentCheck": "BLOCKED_BY_WAF",
       "verificationMode": "manual_user_environment",
       "reason": "machine basic gates PASS（DNS/TLS）；内容检查被明确 WAF/anti-bot 阻断，内容确认由人工限时 maintenancePermit 承接（MANUAL_VERIFIED，非内容自动 PASS）",
-      "lastCheck": "2026-12-03T07:54:12Z",
-      "observedAt": "2026-12-03T07:54:09Z",
+      "lastCheck": "2026-12-04T08:04:00Z",
+      "observedAt": "2026-12-04T08:03:58Z",
       "checks": {
         "dns": {
           "state": "PASS",
