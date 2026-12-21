@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "configVersion": 14,
-  "generatedAt": "2026-12-21T05:56:45Z",
+  "generatedAt": "2026-12-21T15:51:39Z",
   "ttlHours": 12,
   "environment": {
     "kind": "github_actions",
@@ -10,42 +10,42 @@
     "bits": "64",
     "dnsSource": "system_resolver + cloudflare_doh",
     "ci": {
-      "GITHUB_RUN_ID": "50738993400",
+      "GITHUB_RUN_ID": "50838860019",
       "GITHUB_RUN_ATTEMPT": "1",
-      "GITHUB_SHA": "7c7149841303f8054ba62a81940c79a23c145658",
+      "GITHUB_SHA": "43d0fc3e16f92bcab7c407b8f9cebc500ca462f4",
       "GITHUB_REF": "refs/heads/main",
       "GITHUB_WORKFLOW": "Watchdog Health Check",
       "RUNNER_OS": "Linux",
       "RUNNER_ARCH": "X64"
     },
-    "egressIp": "3.42.157.166"
+    "egressIp": "20.15.103.140"
   },
   "note": "health.json 是 watchdog 在某次检查时的观察结果（Watchdog observation）；HEALTHY 仅表示该站点当时满足本站预定义的允许策略，不代表第三方网站绝对安全；用户实际访问（User navigation）由离站确认页自行判断。configVersion/siteConfigHash/approvedHost 用于与当前 sites.json 配置绑定，任何不一致客户端一律 DENY。",
   "sites": {
     "ncat": {
-      "status": "healthy",
-      "healthState": "MANUAL_VERIFIED",
-      "automatedContentCheck": "BLOCKED_BY_WAF",
+      "status": "disabled",
+      "healthState": "DISABLED",
+      "automatedContentCheck": "FAIL",
       "verificationMode": "manual_user_environment",
-      "reason": "machine basic gates PASS（DNS/TLS）；内容检查被明确 WAF/anti-bot 阻断，内容确认由人工限时 maintenancePermit 承接（MANUAL_VERIFIED，非内容自动 PASS）",
-      "lastCheck": "2026-12-21T05:56:47Z",
-      "observedAt": "2026-12-21T05:56:45Z",
+      "reason": "健康检查未通过: navigationScan, riskScan（发现 1 条无法放行的强制跳转（meta refresh / JS））",
+      "lastCheck": "2026-12-21T15:51:43Z",
+      "observedAt": "2026-12-21T15:51:40Z",
       "checks": {
         "dns": {
           "state": "PASS",
           "ok": true,
-          "detail": "www.ncat21.com: 固定公网 IP: 185.216.116.26,185.216.116.56",
+          "detail": "www.ncat21.com: 固定公网 IP: 185.216.116.56",
           "hosts": {
             "www.ncat21.com": {
               "state": "PASS",
               "ok": true,
-              "detail": "固定公网 IP: 185.216.116.26,185.216.116.56",
-              "system": "系统解析: 185.216.116.26",
+              "detail": "固定公网 IP: 185.216.116.56",
+              "system": "系统解析: 185.216.116.56",
               "doh": "DoH 解析: 185.216.116.56",
               "resolvers": {
                 "system": {
                   "addresses": [
-                    "185.216.116.26"
+                    "185.216.116.56"
                   ]
                 },
                 "cloudflare": {
@@ -54,25 +54,26 @@
                   ]
                 }
               },
-              "intersection": [],
+              "intersection": [
+                "185.216.116.56"
+              ],
               "allPublic": true,
-              "multiEdge": true,
+              "multiEdge": false,
               "reason": [
                 "all_answers_public",
-                "resolver_answers_differ"
+                "resolvers_agree"
               ],
               "ips": [
-                "185.216.116.26",
                 "185.216.116.56"
               ]
             }
           },
-          "pinnedIp": "185.216.116.26"
+          "pinnedIp": "185.216.116.56"
         },
         "tls": {
           "state": "PASS",
           "ok": true,
-          "detail": "TLS ok; 固定公网 IP=185.216.116.26, SNI=www.ncat21.com（notAfter=Jan 26 09:57:58 2027 GMT）",
+          "detail": "TLS ok; 固定公网 IP=185.216.116.56, SNI=www.ncat21.com（notAfter=Jan 26 09:57:58 2027 GMT）",
           "cert": {
             "subject": {
               "commonName": "ncat21.com"
@@ -250,49 +251,119 @@
           }
         },
         "http": {
-          "state": "BLOCKED_BY_WAF",
-          "ok": false,
-          "status": 850,
-          "detail": "WAF/anti-bot 阻断自动化出口（status=850，无法确认内容）"
+          "state": "PASS",
+          "ok": true,
+          "status": 200,
+          "detail": "HTTP ok"
         },
         "redirectChain": {
-          "state": "BLOCKED_BY_WAF",
-          "ok": false,
+          "state": "PASS",
+          "ok": true,
           "hops": [
             "https://www.ncat21.com/"
           ],
           "hopsDetail": [
             {
               "url": "https://www.ncat21.com/",
-              "status": 850,
+              "status": 200,
               "location": null,
               "host": "www.ncat21.com",
-              "ip": "185.216.116.26",
-              "state": "BLOCKED_BY_WAF",
-              "detail": "WAF/anti-bot 阻断（status=850）"
+              "ip": "185.216.116.56",
+              "state": "PASS"
             }
           ],
           "finalHostname": "www.ncat21.com",
-          "detail": "WAF/anti-bot 阻断自动化出口（status=850，无法确认内容）"
+          "detail": "重定向链逐跳校验通过，最终 hostname=www.ncat21.com"
         },
         "navigationScan": {
-          "state": "UNKNOWN",
+          "state": "FAIL",
           "ok": false,
-          "detail": "未获取正文，跳过（UNKNOWN）",
           "metaRefresh": [],
-          "jsForcedRedirect": [],
-          "externalHosts": {}
+          "jsForcedRedirect": [
+            {
+              "target": "KKYS.userUtils.isLogined() ? \"/user/info.html\" : \"/user/login.html\"",
+              "state": "UNKNOWN",
+              "detail": "JS 跳转目标无法静态解析，无法确认 host"
+            }
+          ],
+          "externalHosts": {
+            "__scheme_javascript__": {
+              "category": "D.navigable",
+              "contexts": [
+                "a"
+              ],
+              "samples": [
+                "javascript:;"
+              ]
+            },
+            "dl.ncat1.app": {
+              "category": "E.promo_community",
+              "contexts": [
+                "a"
+              ],
+              "samples": [
+                "https://dl.ncat1.app"
+              ]
+            },
+            "t.me": {
+              "category": "E.promo_community",
+              "contexts": [
+                "a"
+              ],
+              "samples": [
+                "https://t.me/ncatapp",
+                "https://t.me/fetchapp",
+                "https://t.me/shiye1433"
+              ]
+            },
+            "vf.jzxjlj.com": {
+              "category": "B.static_cdn",
+              "contexts": [
+                "img",
+                "link",
+                "script"
+              ],
+              "samples": [
+                "https://vf.jzxjlj.com/vod_pc_static_ncat/images/favicon.ico?ver=2342423",
+                "https://vf.jzxjlj.com/vod_pc_static_ncat/css/common.css?ver=2342423",
+                "https://vf.jzxjlj.com/vod_pc_static_ncat/css/style.css?ver=2342423",
+                "https://vf.jzxjlj.com/vod_pc_static_ncat/css/template.css?ver=2342423",
+                "https://vf.jzxjlj.com/vod_pc_static_ncat/css/layout.css?ver=2342423"
+              ]
+            },
+            "www.ncat1.app": {
+              "category": "D.navigable",
+              "contexts": [
+                "a"
+              ],
+              "samples": [
+                "https://www.ncat1.app"
+              ]
+            }
+          },
+          "detail": "发现 1 条无法放行的强制跳转（meta refresh / JS）"
         },
         "fingerprint": {
-          "state": "UNKNOWN",
-          "ok": false,
-          "detail": "未获取正文，跳过（UNKNOWN）"
+          "state": "PASS",
+          "ok": true,
+          "detail": "基线标记一致（1 项）"
         },
         "riskScan": {
-          "state": "UNKNOWN",
+          "state": "FAIL",
           "ok": false,
-          "detail": "未获取正文，跳过（UNKNOWN）",
-          "risks": []
+          "detail": "检测到高风险结构: script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/frameworks/disable-devtool/latest/index.min.js?ver=2342423; script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/qrcode.min.js?ver=2342423; script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/jquery.min.js?ver=2342423; script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/swiper-bundle.min.js?ver=2342423; script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/iziModal.min.js?ver=2342423",
+          "risks": [
+            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/frameworks/disable-devtool/latest/index.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/qrcode.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/jquery.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/swiper-bundle.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/iziModal.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/http/axios.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/http/service.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/http/qs.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/toastr.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/crypto-js.min.js?ver=2342423"
+          ]
         },
         "threatIntel": {
           "state": "NOT_CONFIGURED",
