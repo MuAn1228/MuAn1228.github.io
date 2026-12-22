@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "configVersion": 14,
-  "generatedAt": "2026-12-22T00:51:15Z",
+  "generatedAt": "2026-12-22T14:24:59Z",
   "ttlHours": 12,
   "environment": {
     "kind": "github_actions",
@@ -10,15 +10,15 @@
     "bits": "64",
     "dnsSource": "system_resolver + cloudflare_doh",
     "ci": {
-      "GITHUB_RUN_ID": "50938993402",
+      "GITHUB_RUN_ID": "51081561836",
       "GITHUB_RUN_ATTEMPT": "1",
-      "GITHUB_SHA": "f073328ed00b23fe5bc95583958f7cca194e0318",
+      "GITHUB_SHA": "65455983b3fb67884ff0bbb2bf966f951e4a31e8",
       "GITHUB_REF": "refs/heads/main",
       "GITHUB_WORKFLOW": "Watchdog Health Check",
       "RUNNER_OS": "Linux",
       "RUNNER_ARCH": "X64"
     },
-    "egressIp": "135.119.79.193"
+    "egressIp": "3.42.157.175"
   },
   "note": "health.json 是 watchdog 在某次检查时的观察结果（Watchdog observation）；HEALTHY 仅表示该站点当时满足本站预定义的允许策略，不代表第三方网站绝对安全；用户实际访问（User navigation）由离站确认页自行判断。configVersion/siteConfigHash/approvedHost 用于与当前 sites.json 配置绑定，任何不一致客户端一律 DENY。",
   "sites": {
@@ -28,8 +28,8 @@
       "automatedContentCheck": "FAIL",
       "verificationMode": "manual_user_environment",
       "reason": "健康检查未通过: navigationScan, riskScan（发现 1 条无法放行的强制跳转（meta refresh / JS））",
-      "lastCheck": "2026-12-22T00:51:18Z",
-      "observedAt": "2026-12-22T00:51:15Z",
+      "lastCheck": "2026-12-22T14:25:02Z",
+      "observedAt": "2026-12-22T14:24:59Z",
       "checks": {
         "dns": {
           "state": "PASS",
