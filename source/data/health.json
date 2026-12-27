@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "configVersion": 14,
-  "generatedAt": "2026-12-27T06:06:48Z",
+  "generatedAt": "2026-12-27T13:42:32Z",
   "ttlHours": 12,
   "environment": {
     "kind": "github_actions",
@@ -10,15 +10,15 @@
     "bits": "64",
     "dnsSource": "system_resolver + cloudflare_doh",
     "ci": {
-      "GITHUB_RUN_ID": "52066687565",
+      "GITHUB_RUN_ID": "52117298465",
       "GITHUB_RUN_ATTEMPT": "1",
-      "GITHUB_SHA": "af1543eec1b7c9a11f1200645484f8a14b0e39e1",
+      "GITHUB_SHA": "7a585aca6947fd44c081a550d26af2bc7e993b18",
       "GITHUB_REF": "refs/heads/main",
       "GITHUB_WORKFLOW": "Watchdog Health Check",
       "RUNNER_OS": "Linux",
       "RUNNER_ARCH": "X64"
     },
-    "egressIp": "20.64.174.178"
+    "egressIp": "20.165.109.0"
   },
   "note": "health.json 是 watchdog 在某次检查时的观察结果（Watchdog observation）；HEALTHY 仅表示该站点当时满足本站预定义的允许策略，不代表第三方网站绝对安全；用户实际访问（User navigation）由离站确认页自行判断。configVersion/siteConfigHash/approvedHost 用于与当前 sites.json 配置绑定，任何不一致客户端一律 DENY。",
   "sites": {
@@ -28,24 +28,24 @@
       "automatedContentCheck": "FAIL",
       "verificationMode": "manual_user_environment",
       "reason": "健康检查未通过: navigationScan, riskScan（发现 1 条无法放行的强制跳转（meta refresh / JS））",
-      "lastCheck": "2026-12-27T06:06:51Z",
-      "observedAt": "2026-12-27T06:06:48Z",
+      "lastCheck": "2026-12-27T13:42:35Z",
+      "observedAt": "2026-12-27T13:42:32Z",
       "checks": {
         "dns": {
           "state": "PASS",
           "ok": true,
-          "detail": "www.ncat21.com: 固定公网 IP: 185.216.117.245,185.216.116.26",
+          "detail": "www.ncat21.com: 固定公网 IP: 185.216.116.26",
           "hosts": {
             "www.ncat21.com": {
               "state": "PASS",
               "ok": true,
-              "detail": "固定公网 IP: 185.216.117.245,185.216.116.26",
-              "system": "系统解析: 185.216.117.245",
+              "detail": "固定公网 IP: 185.216.116.26",
+              "system": "系统解析: 185.216.116.26",
               "doh": "DoH 解析: 185.216.116.26",
               "resolvers": {
                 "system": {
                   "addresses": [
-                    "185.216.117.245"
+                    "185.216.116.26"
                   ]
                 },
                 "cloudflare": {
@@ -54,25 +54,26 @@
                   ]
                 }
               },
-              "intersection": [],
+              "intersection": [
+                "185.216.116.26"
+              ],
               "allPublic": true,
-              "multiEdge": true,
+              "multiEdge": false,
               "reason": [
                 "all_answers_public",
-                "resolver_answers_differ"
+                "resolvers_agree"
               ],
               "ips": [
-                "185.216.117.245",
                 "185.216.116.26"
               ]
             }
           },
-          "pinnedIp": "185.216.117.245"
+          "pinnedIp": "185.216.116.26"
         },
         "tls": {
           "state": "PASS",
           "ok": true,
-          "detail": "TLS ok; 固定公网 IP=185.216.117.245, SNI=www.ncat21.com（notAfter=Jan 26 09:57:58 2027 GMT）",
+          "detail": "TLS ok; 固定公网 IP=185.216.116.26, SNI=www.ncat21.com（notAfter=Jan 26 09:57:58 2027 GMT）",
           "cert": {
             "subject": {
               "commonName": "ncat21.com"
@@ -267,7 +268,7 @@
               "status": 200,
               "location": null,
               "host": "www.ncat21.com",
-              "ip": "185.216.117.245",
+              "ip": "185.216.116.26",
               "state": "PASS"
             }
           ],
@@ -315,7 +316,7 @@
                 "https://t.me/shiye1433"
               ]
             },
-            "vf.jzxjlj.com": {
+            "vf.crw279.com": {
               "category": "B.static_cdn",
               "contexts": [
                 "img",
@@ -323,11 +324,11 @@
                 "script"
               ],
               "samples": [
-                "https://vf.jzxjlj.com/vod_pc_static_ncat/images/favicon.ico?ver=2342423",
-                "https://vf.jzxjlj.com/vod_pc_static_ncat/css/common.css?ver=2342423",
-                "https://vf.jzxjlj.com/vod_pc_static_ncat/css/style.css?ver=2342423",
-                "https://vf.jzxjlj.com/vod_pc_static_ncat/css/template.css?ver=2342423",
-                "https://vf.jzxjlj.com/vod_pc_static_ncat/css/layout.css?ver=2342423"
+                "https://vf.crw279.com/vod_pc_static_ncat/images/favicon.ico?ver=2342423",
+                "https://vf.crw279.com/vod_pc_static_ncat/css/common.css?ver=2342423",
+                "https://vf.crw279.com/vod_pc_static_ncat/css/style.css?ver=2342423",
+                "https://vf.crw279.com/vod_pc_static_ncat/css/template.css?ver=2342423",
+                "https://vf.crw279.com/vod_pc_static_ncat/css/layout.css?ver=2342423"
               ]
             },
             "www.ncat1.app": {
@@ -350,18 +351,18 @@
         "riskScan": {
           "state": "FAIL",
           "ok": false,
-          "detail": "检测到高风险结构: script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/frameworks/disable-devtool/latest/index.min.js?ver=2342423; script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/qrcode.min.js?ver=2342423; script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/jquery.min.js?ver=2342423; script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/swiper-bundle.min.js?ver=2342423; script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/iziModal.min.js?ver=2342423",
+          "detail": "检测到高风险结构: script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/frameworks/disable-devtool/latest/index.min.js?ver=2342423; script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/qrcode.min.js?ver=2342423; script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/jquery.min.js?ver=2342423; script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/swiper-bundle.min.js?ver=2342423; script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/iziModal.min.js?ver=2342423",
           "risks": [
-            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/frameworks/disable-devtool/latest/index.min.js?ver=2342423",
-            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/qrcode.min.js?ver=2342423",
-            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/jquery.min.js?ver=2342423",
-            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/swiper-bundle.min.js?ver=2342423",
-            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/iziModal.min.js?ver=2342423",
-            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/http/axios.min.js?ver=2342423",
-            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/http/service.min.js?ver=2342423",
-            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/http/qs.min.js?ver=2342423",
-            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/toastr.min.js?ver=2342423",
-            "script 引用未批准外域: https://vf.jzxjlj.com/vod_pc_static_ncat/js/crypto-js.min.js?ver=2342423"
+            "script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/frameworks/disable-devtool/latest/index.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/qrcode.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/jquery.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/swiper-bundle.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/iziModal.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/http/axios.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/http/service.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/http/qs.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/toastr.min.js?ver=2342423",
+            "script 引用未批准外域: https://vf.crw279.com/vod_pc_static_ncat/js/crypto-js.min.js?ver=2342423"
           ]
         },
         "threatIntel": {
