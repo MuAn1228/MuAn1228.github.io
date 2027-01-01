@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "configVersion": 14,
-  "generatedAt": "2027-01-01T07:19:19Z",
+  "generatedAt": "2027-01-01T20:09:25Z",
   "ttlHours": 12,
   "environment": {
     "kind": "github_actions",
@@ -10,15 +10,15 @@
     "bits": "64",
     "dnsSource": "system_resolver + cloudflare_doh",
     "ci": {
-      "GITHUB_RUN_ID": "53106006348",
+      "GITHUB_RUN_ID": "53192808262",
       "GITHUB_RUN_ATTEMPT": "1",
-      "GITHUB_SHA": "255324c57e34a59328c7cdf1dfec9f749eb14e1d",
+      "GITHUB_SHA": "0e3007689a62bf035362449783b5f0678435ff52",
       "GITHUB_REF": "refs/heads/main",
       "GITHUB_WORKFLOW": "Watchdog Health Check",
       "RUNNER_OS": "Linux",
       "RUNNER_ARCH": "X64"
     },
-    "egressIp": "172.208.93.213"
+    "egressIp": "4.242.53.69"
   },
   "note": "health.json 是 watchdog 在某次检查时的观察结果（Watchdog observation）；HEALTHY 仅表示该站点当时满足本站预定义的允许策略，不代表第三方网站绝对安全；用户实际访问（User navigation）由离站确认页自行判断。configVersion/siteConfigHash/approvedHost 用于与当前 sites.json 配置绑定，任何不一致客户端一律 DENY。",
   "sites": {
@@ -28,24 +28,24 @@
       "automatedContentCheck": "FAIL",
       "verificationMode": "manual_user_environment",
       "reason": "健康检查未通过: navigationScan, riskScan（发现 1 条无法放行的强制跳转（meta refresh / JS））",
-      "lastCheck": "2027-01-01T07:19:28Z",
-      "observedAt": "2027-01-01T07:19:19Z",
+      "lastCheck": "2027-01-01T20:09:27Z",
+      "observedAt": "2027-01-01T20:09:25Z",
       "checks": {
         "dns": {
           "state": "PASS",
           "ok": true,
-          "detail": "www.ncat21.com: 固定公网 IP: 185.216.116.181",
+          "detail": "www.ncat21.com: 固定公网 IP: 185.216.116.26,185.216.116.181",
           "hosts": {
             "www.ncat21.com": {
               "state": "PASS",
               "ok": true,
-              "detail": "固定公网 IP: 185.216.116.181",
-              "system": "系统解析: 185.216.116.181",
+              "detail": "固定公网 IP: 185.216.116.26,185.216.116.181",
+              "system": "系统解析: 185.216.116.26",
               "doh": "DoH 解析: 185.216.116.181",
               "resolvers": {
                 "system": {
                   "addresses": [
-                    "185.216.116.181"
+                    "185.216.116.26"
                   ]
                 },
                 "cloudflare": {
@@ -54,26 +54,25 @@
                   ]
                 }
               },
-              "intersection": [
-                "185.216.116.181"
-              ],
+              "intersection": [],
               "allPublic": true,
-              "multiEdge": false,
+              "multiEdge": true,
               "reason": [
                 "all_answers_public",
-                "resolvers_agree"
+                "resolver_answers_differ"
               ],
               "ips": [
+                "185.216.116.26",
                 "185.216.116.181"
               ]
             }
           },
-          "pinnedIp": "185.216.116.181"
+          "pinnedIp": "185.216.116.26"
         },
         "tls": {
           "state": "PASS",
           "ok": true,
-          "detail": "TLS ok; 固定公网 IP=185.216.116.181, SNI=www.ncat21.com（notAfter=Jan 26 09:57:58 2027 GMT）",
+          "detail": "TLS ok; 固定公网 IP=185.216.116.26, SNI=www.ncat21.com（notAfter=Jan 26 09:57:58 2027 GMT）",
           "cert": {
             "subject": {
               "commonName": "ncat21.com"
@@ -268,7 +267,7 @@
               "status": 200,
               "location": null,
               "host": "www.ncat21.com",
-              "ip": "185.216.116.181",
+              "ip": "185.216.116.26",
               "state": "PASS"
             }
           ],
